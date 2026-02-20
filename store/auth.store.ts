@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { User } from '@/lib/types';
+import { User, UserRole } from '@/lib/types';
 
 interface AuthStore {
   user: User | null;
@@ -14,7 +14,10 @@ interface AuthStore {
   setError: (error: string | null) => void;
   logout: () => void;
   isAuthenticated: () => boolean;
-  isAdmin: () => boolean;
+  hasRole: (role: UserRole) => boolean;
+  isSystemAdmin: () => boolean;
+  isCompanyAdmin: () => boolean;
+  getCompanyId: () => number | null;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -34,9 +37,28 @@ export const useAuthStore = create<AuthStore>()(
 
       isAuthenticated: () => !!get().token,
 
-      isAdmin: () => {
+      // Check if user has specific role
+      hasRole: (role: UserRole) => {
+        const user = get().user;
+        return user?.role === role;
+      },
+
+      // Check if user is system admin (global admin)
+      isSystemAdmin: () => {
         const user = get().user;
         return user?.role === 'system';
+      },
+
+      // Check if user is company admin (admin or system)
+      isCompanyAdmin: () => {
+        const user = get().user;
+        return user?.role === 'admin' || user?.role === 'system';
+      },
+
+      // Get user's company ID (null for SYSTEM users)
+      getCompanyId: () => {
+        const user = get().user;
+        return user?.company_id || null;
       },
     }),
     {

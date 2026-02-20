@@ -1,18 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { TenantUser } from '@/lib/types';
+import { User } from '@/lib/types';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
+import { DashboardNav } from '@/components/common/DashboardNav';
 import UserList from '@/components/users/UserList';
 import UserModal from '@/components/users/UserModal';
 import { Plus } from 'lucide-react';
 
 export default function UsersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<TenantUser | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const handleEdit = (user: TenantUser) => {
+  const handleEdit = (user: User) => {
     setSelectedUser(user);
     setIsModalOpen(true);
   };
@@ -28,6 +29,7 @@ export default function UsersPage() {
 
   return (
     <ProtectedRoute>
+      <DashboardNav />
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center mb-8">

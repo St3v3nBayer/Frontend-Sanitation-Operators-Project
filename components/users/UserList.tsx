@@ -1,19 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { TenantUser } from '@/lib/types';
+import { User } from '@/lib/types';
 import { apiClient } from '@/lib/api';
-import { Trash2, Edit2, AlertCircle } from 'lucide-react';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { ErrorAlert } from '@/components/common/ErrorAlertModern';
+import { Trash2, Edit2 } from 'lucide-react';
 
 interface UserListProps {
-  onEdit: (user: TenantUser) => void;
+  onEdit: (user: User) => void;
   refreshTrigger: number;
 }
 
 export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
-  const [users, setUsers] = useState<TenantUser[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { handleError } = useErrorHandler();
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -21,12 +24,15 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
     try {
       const { data, error: fetchError } = await apiClient.getUsers();
       if (fetchError) {
-        setError(fetchError);
+        const { message } = handleError({ error: fetchError }, { showToast: false });
+        setError(message);
       } else if (data) {
         setUsers(data);
       }
     } catch (err) {
-      setError('Failed to fetch users');
+      const errorData = err instanceof Error ? err.message : 'Error al obtener usuarios';
+      const { message } = handleError({ error: errorData }, { showToast: false });
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -37,17 +43,20 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
   }, [refreshTrigger]);
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this user?')) return;
+    if (!confirm('¿Estás seguro de que deseas eliminar este usuario?')) return;
 
     try {
       const { error: deleteError } = await apiClient.deleteUser(id);
       if (deleteError) {
-        setError(deleteError);
+        const { message } = handleError({ error: deleteError }, { showToast: true });
+        setError(message);
       } else {
         setUsers(users.filter(u => u.id !== id));
       }
     } catch (err) {
-      setError('Failed to delete user');
+      const errorData = err instanceof Error ? err.message : 'Error al eliminar usuario';
+      const { message } = handleError({ error: errorData }, { showToast: true });
+      setError(message);
     }
   };
 
@@ -60,15 +69,7 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
   }
 
   if (error) {
-    return (
-      <div className="rounded-lg bg-red-50 border border-red-200 p-4 flex items-center gap-3">
-        <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
-        <div>
-          <p className="text-sm font-medium text-red-800">Error</p>
-          <p className="text-sm text-red-700 mt-0.5">{error}</p>
-        </div>
-      </div>
-    );
+    return <ErrorAlert error={error} onDismiss={() => setError(null)} />;
   }
 
   if (users.length === 0) {
@@ -88,6 +89,7 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
             <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Username</th>
             <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Email</th>
             <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Role</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Company</th>
             <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
             <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900">Actions</th>
           </tr>
@@ -108,13 +110,16 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
                   {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                 </span>
               </td>
+              <td className="px-6 py-4 text-sm text-gray-600">
+                {user.company_id ? `Company ${user.company_id}` : 'Global'}
+              </td>
               <td className="px-6 py-4">
                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  user.is_active
+                  user.active
                     ? 'bg-green-100 text-green-700'
                     : 'bg-gray-100 text-gray-700'
                 }`}>
-                  {user.is_active ? 'Active' : 'Inactive'}
+                  {user.active ? 'Active' : 'Inactive'}
                 </span>
               </td>
               <td className="px-6 py-4 text-right">

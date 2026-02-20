@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api';
 import { Company } from '@/lib/types';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { ErrorAlert } from '@/components/common/ErrorAlertModern';
 import { Button } from '@/components/common/Button';
-import { Alert, Card } from '@/components/common/Card';
+import { Card } from '@/components/common/Card';
 import { Input } from '@/components/common/Input';
 
 interface CompanyModalProps {
@@ -17,12 +19,10 @@ interface CompanyModalProps {
 export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { handleError } = useErrorHandler();
   const [formData, setFormData] = useState({
     name: '',
     nit: '',
-    address: '',
-    phone: '',
-    email: '',
   });
 
   useEffect(() => {
@@ -30,17 +30,11 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
       setFormData({
         name: company.name,
         nit: company.nit,
-        address: company.address,
-        phone: company.phone,
-        email: company.email,
       });
     } else {
       setFormData({
         name: '',
         nit: '',
-        address: '',
-        phone: '',
-        email: '',
       });
     }
     setError(null);
@@ -60,7 +54,8 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
       }
 
       if (response.error) {
-        setError(response.error);
+        const { message } = handleError({ error: response.error }, { showToast: false });
+        setError(message);
       } else if (response.data) {
         onSave(response.data);
         onClose();
@@ -79,7 +74,7 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
           {company?.id ? 'Editar Empresa' : 'Nueva Empresa'}
         </h2>
 
-        {error && <Alert type="error" message={error} />}
+        {error && <ErrorAlert error={error} onDismiss={() => setError(null)} />}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
@@ -93,29 +88,6 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
             label="NIT"
             value={formData.nit}
             onChange={(e) => setFormData({ ...formData, nit: e.target.value })}
-            required
-          />
-
-          <Input
-            label="Dirección"
-            value={formData.address}
-            onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-            required
-          />
-
-          <Input
-            label="Teléfono"
-            type="tel"
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            required
-          />
-
-          <Input
-            label="Email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             required
           />
 

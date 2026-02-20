@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { Company } from '@/lib/types';
 import { apiClient } from '@/lib/api';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { ErrorAlert } from '@/components/common/ErrorAlertModern';
 import { Button } from '@/components/common/Button';
-import { Card, Alert } from '@/components/common/Card';
+import { Card } from '@/components/common/Card';
 import { Trash2, Edit2 } from 'lucide-react';
 
 interface CompanyListProps {
@@ -16,6 +18,7 @@ export function CompanyList({ onEdit, refreshTrigger }: CompanyListProps) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { handleError } = useErrorHandler();
 
   useEffect(() => {
     fetchCompanies();
@@ -34,7 +37,7 @@ export function CompanyList({ onEdit, refreshTrigger }: CompanyListProps) {
     setIsLoading(false);
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: number) => {
     if (!confirm('¿Estás seguro de que deseas eliminar esta empresa?')) return;
 
     const { error } = await apiClient.deleteCompany(id);
@@ -51,7 +54,7 @@ export function CompanyList({ onEdit, refreshTrigger }: CompanyListProps) {
 
   return (
     <div>
-      {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
+      <ErrorAlert error={error} onDismiss={() => setError(null)} />
 
       <div className="grid gap-4">
         {companies.length === 0 ? (
@@ -66,13 +69,8 @@ export function CompanyList({ onEdit, refreshTrigger }: CompanyListProps) {
                   <h3 className="font-semibold text-lg">{company.name}</h3>
                   <div className="grid grid-cols-2 gap-2 text-sm text-gray-600 mt-2">
                     <p><strong>NIT:</strong> {company.nit}</p>
-                    <p><strong>Teléfono:</strong> {company.phone}</p>
-                    <p><strong>Email:</strong> {company.email}</p>
-                    <p><strong>Dirección:</strong> {company.address}</p>
+                    <p><strong>Estado:</strong> {company.is_active ? '✓ Activa' : '✗ Inactiva'}</p>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">
-                    {company.active ? '✓ Activa' : '✗ Inactiva'}
-                  </p>
                 </div>
                 <div className="flex gap-2 ml-4">
                   <Button

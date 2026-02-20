@@ -1,4 +1,4 @@
-import { LoginRequest, RegisterRequest, AuthResponse, User, Tenant, TenantCreate, TenantUpdate, Company, CompanyCreate, CompanyUpdate, Zone, ZoneCreate, ZoneUpdate, TenantUser, TenantUserCreate, TenantUserUpdate } from './types';
+import { LoginRequest, RegisterRequest, AuthResponse, User, Company, CompanyCreate, CompanyUpdate, UserCreate, UserUpdate } from './types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -12,7 +12,7 @@ class ApiClient {
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<{ data: T | null; error: string | null; status: number }> {
+  ): Promise<{ data: T | null; error: string | null; status: number; errorCode?: string }> {
     const url = `${API_BASE}${endpoint}`;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -32,10 +32,19 @@ class ApiClient {
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
+        // Extraer mensaje de error del formato nuevo {error: {code, message}}
+        const errorMessage = 
+          data?.error?.message ||  // Nuevo formato
+          data?.detail ||           // FastAPI default
+          `HTTP ${response.status}`;
+        
+        const errorCode = data?.error?.code;
+
         return {
           data: null,
-          error: data?.detail || `HTTP ${response.status}`,
+          error: errorMessage,
           status: response.status,
+          errorCode: errorCode,
         };
       }
 
@@ -61,61 +70,20 @@ class ApiClient {
     });
   }
 
-  async register(data: RegisterRequest) {
-    return this.request<User>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async initAdmin(username: string, password: string) {
-    return this.request<User>('/auth/init', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    });
-  }
-
-  // Tenant endpoints (admin only)
-  async getTenants() {
-    return this.request<Tenant[]>('/admin/tenants', {
+  async getCurrentUser() {
+    return this.request<User>('/auth/me', {
       method: 'GET',
     });
   }
 
-  async getTenant(id: number) {
-    return this.request<Tenant>(`/admin/tenants/${id}`, {
-      method: 'GET',
-    });
-  }
-
-  async createTenant(data: TenantCreate) {
-    return this.request<Tenant>('/admin/tenants', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async updateTenant(id: number, data: TenantUpdate) {
-    return this.request<Tenant>(`/admin/tenants/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteTenant(id: number) {
-    return this.request<void>(`/admin/tenants/${id}`, {
-      method: 'DELETE',
-    });
-  }
-
-  // Company endpoints
+  // Company endpoints (SYSTEM only for CUD operations)
   async getCompanies() {
     return this.request<Company[]>('/companies', {
       method: 'GET',
     });
   }
 
-  async getCompany(id: string) {
+  async getCompany(id: number) {
     return this.request<Company>(`/companies/${id}`, {
       method: 'GET',
     });
@@ -128,74 +96,41 @@ class ApiClient {
     });
   }
 
-  async updateCompany(id: string, data: CompanyUpdate) {
+  async updateCompany(id: number, data: CompanyUpdate) {
     return this.request<Company>(`/companies/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   }
 
-  async deleteCompany(id: string) {
+  async deleteCompany(id: number) {
     return this.request<void>(`/companies/${id}`, {
-      method: 'DELETE',
-    });
-  }
-
-  // Zone endpoints
-  async getZones() {
-    return this.request<Zone[]>('/zones', {
-      method: 'GET',
-    });
-  }
-
-  async getZone(id: number) {
-    return this.request<Zone>(`/zones/${id}`, {
-      method: 'GET',
-    });
-  }
-
-  async createZone(data: ZoneCreate) {
-    return this.request<Zone>('/zones', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async updateZone(id: number, data: ZoneUpdate) {
-    return this.request<Zone>(`/zones/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteZone(id: number) {
-    return this.request<void>(`/zones/${id}`, {
       method: 'DELETE',
     });
   }
 
   // User endpoints
   async getUsers() {
-    return this.request<TenantUser[]>('/users', {
+    return this.request<User[]>('/users', {
       method: 'GET',
     });
   }
 
   async getUser(id: number) {
-    return this.request<TenantUser>(`/users/${id}`, {
+    return this.request<User>(`/users/${id}`, {
       method: 'GET',
     });
   }
 
-  async createUser(data: TenantUserCreate) {
-    return this.request<TenantUser>('/users', {
+  async createUser(data: UserCreate) {
+    return this.request<User>('/users', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
-  async updateUser(id: number, data: TenantUserUpdate) {
-    return this.request<TenantUser>(`/users/${id}`, {
+  async updateUser(id: number, data: UserUpdate) {
+    return this.request<User>(`/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
@@ -206,6 +141,9 @@ class ApiClient {
       method: 'DELETE',
     });
   }
+
+  // Tariff calculations use api720.ts instead
+  // See api720.ts for TariffCalculation720 endpoints
 }
 
 export const apiClient = new ApiClient();

@@ -1,35 +1,35 @@
 'use client';
 
 import Link from 'next/link';
+import { useInitializeAPI } from '@/hooks/useInitializeAPI';
 import { useState, useEffect } from 'react';
 import { DashboardNav } from '@/components/common/DashboardNav';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { apiClient } from '@/lib/api';
-import { Building2, Users, MapPin } from 'lucide-react';
+import { Building2, Users, MapPin, DollarSign } from 'lucide-react';
 
 export default function DashboardPage() {
   const [companyCount, setCompanyCount] = useState(0);
   const [zoneCount, setZoneCount] = useState(0);
   const [userCount, setUserCount] = useState(0);
+  const [tariffCount, setTariffCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
-      const [companiesRes, zonesRes, usersRes] = await Promise.all([
+      const [companiesRes, usersRes] = await Promise.all([
         apiClient.getCompanies(),
-        apiClient.getZones(),
         apiClient.getUsers(),
       ]);
       setCompanyCount(companiesRes.data?.length || 0);
-      setZoneCount(zonesRes.data?.length || 0);
       setUserCount(usersRes.data?.length || 0);
       setIsLoading(false);
     };
     fetchData();
   }, []);
-
+  useInitializeAPI();
   return (
     <ProtectedRoute>
       <DashboardNav />
@@ -37,7 +37,7 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-8">Dashboard</h1>
 
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
           <Card>
             <div className="flex items-center justify-between">
               <div>
@@ -71,9 +71,20 @@ export default function DashboardPage() {
               <MapPin className="text-purple-500 opacity-20" size={40} />
             </div>
           </Card>
+          <Card>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-gray-600 text-sm font-medium">Tarifas</h3>
+                <p className="text-3xl font-bold text-gray-900 mt-2">
+                  {isLoading ? '-' : tariffCount}
+                </p>
+              </div>
+              <DollarSign className="text-orange-500 opacity-20" size={40} />
+            </div>
+          </Card>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6 mb-8">
+        <div className="grid md:grid-cols-4 gap-6 mb-8">
           <Card>
             <h3 className="text-lg font-bold mb-4">Gestión de Empresas</h3>
             <p className="text-gray-600 mb-4">
@@ -106,6 +117,18 @@ export default function DashboardPage() {
             <Link href="/users">
               <Button variant="primary" className="w-full">
                 Ver Usuarios
+              </Button>
+            </Link>
+          </Card>
+
+          <Card>
+            <h3 className="text-lg font-bold mb-4">Gestión de Tarifas</h3>
+            <p className="text-gray-600 mb-4">
+              Define fórmulas y cálculos de tarifas para tus servicios.
+            </p>
+            <Link href="/tariffs">
+              <Button variant="primary" className="w-full">
+                Ver Tarifas
               </Button>
             </Link>
           </Card>
