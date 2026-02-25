@@ -1,23 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/auth.store';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { useToast } from '@/hooks/useToast';
 import APSList from '@/components/aps/APSList';
 import { APS } from '@/lib/types';
+import { aps720Client } from '@/lib/api720';
 
 export default function APSPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Get user from localStorage
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-    setLoading(false);
-  }, []);
+  const user = useAuthStore((state) => state.user);
+  const { addToast } = useToast();
+  const { handleError } = useErrorHandler();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const handleEdit = (aps: APS) => {
     router.push(`/aps/${aps.id}/editar`);
@@ -28,17 +25,20 @@ export default function APSPage() {
       return;
     }
 
-    // TODO: Implement delete logic
-    alert('Funcionalidad de eliminación pendiente de implementar');
-  };
+    const { error, errorCode } = await aps720Client.deleteAPS(aps.id);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+    if (error) {
+      const { message } = handleError(
+        { error, errorCode },
+        { showToast: true }
+      );
+      return;
+    }
+
+    addToast(`APS "${aps.name}" desactivado correctamente`, 'success');
+    // Forzar reload de la lista
+    setRefreshKey(prev => prev + 1);
+  };
 
   if (!user || !user.company_id) {
     return (
@@ -125,6 +125,7 @@ export default function APSPage() {
 
       {/* APS List */}
       <APSList
+        key={refreshKey}
         companyId={user.company_id}
         onEdit={handleEdit}
         onDelete={handleDelete}

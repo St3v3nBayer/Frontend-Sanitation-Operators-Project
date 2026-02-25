@@ -43,7 +43,6 @@ export interface Company {
   name: string;
   nit: string;
   is_active: boolean;
-  server_version?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -57,7 +56,6 @@ export interface CompanyUpdate {
   name?: string;
   nit?: string;
   is_active?: boolean;
-  server_version?: string;
 }
 
 // Zone (DEPRECATED - migrar a APS)
@@ -76,7 +74,8 @@ export interface UserUpdate {
   email?: string;
   password?: string;
   role?: UserRole;
-  active?: boolean;
+  is_active?: boolean;
+  company_id?: number;
 }
 
 

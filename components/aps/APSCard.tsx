@@ -12,7 +12,7 @@ interface APSCardProps {
 
 export default function APSCard({ aps, onEdit, onDelete }: APSCardProps) {
   const effectiveDistance = aps.distance_to_landfill_km * (1 + (aps.unpaved_road_percentage / 100) * 0.25);
-
+  console.log("APS ID:", aps.id);
   return (
     <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow p-6 border border-gray-200">
       {/* Header */}

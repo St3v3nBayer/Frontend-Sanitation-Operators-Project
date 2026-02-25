@@ -59,18 +59,7 @@ export default function DashboardPage() {
               </div>
               <Users className="text-green-500 opacity-20" size={40} />
             </div>
-          </Card>
-          <Card>
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-gray-600 text-sm font-medium">Zonas</h3>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
-                  {isLoading ? '-' : zoneCount}
-                </p>
-              </div>
-              <MapPin className="text-purple-500 opacity-20" size={40} />
-            </div>
-          </Card>
+          </Card>          
           <Card>
             <div className="flex items-center justify-between">
               <div>
@@ -96,19 +85,7 @@ export default function DashboardPage() {
               </Button>
             </Link>
           </Card>
-
-          <Card>
-            <h3 className="text-lg font-bold mb-4">Gestión de Zonas</h3>
-            <p className="text-gray-600 mb-4">
-              Define y administra las zonas de cobertura de servicio.
-            </p>
-            <Link href="/zones">
-              <Button variant="primary" className="w-full">
-                Ver Zonas
-              </Button>
-            </Link>
-          </Card>
-
+         
           <Card>
             <h3 className="text-lg font-bold mb-4">Gestión de Usuarios</h3>
             <p className="text-gray-600 mb-4">

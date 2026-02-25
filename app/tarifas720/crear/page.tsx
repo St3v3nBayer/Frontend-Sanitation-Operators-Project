@@ -47,7 +47,7 @@ export default function CrearTarifaPage() {
     setSaveSuccess(null);
 
     try {
-      const { data, error: apiError } = await aps720Client.createMonthlyTariff({
+      const { data, error: apiError, errorCode } = await aps720Client.createMonthlyTariff({
         aps_id: parseInt(apsId),
         period,
         input_data: formData,
@@ -56,7 +56,10 @@ export default function CrearTarifaPage() {
       });
 
       if (apiError) {
-        const { message } = handleError({ error: apiError }, { showToast: true });
+        const { message } = handleError(
+          { error: apiError, errorCode },
+          { showToast: true, logToConsole: true }
+        );
         setSaveError(message);
         return;
       }

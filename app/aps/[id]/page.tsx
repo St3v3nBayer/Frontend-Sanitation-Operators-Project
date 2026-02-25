@@ -1,29 +1,29 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/auth.store';
 import { APS, APSSummary } from '@/lib/types';
 import { aps720Client } from '@/lib/api720';
 import { formatNumber, getSegmentName } from '@/lib/utils/formatters';
 import Link from 'next/link';
 
-export default function APSDetailPage({ params }: { params: { id: string } }) {
+export default function APSDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
+  const unwrappedParams = React.use(params);
   const [summary, setSummary] = useState<APSSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadData();
-  }, [params.id]);
+    if (user) {
+      loadData();
+    }
+  }, [unwrappedParams.id, user]);
 
   const loadData = async () => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      aps720Client.setToken(token);
-    }
-
-    const { data, error } = await aps720Client.getAPSSummary(parseInt(params.id));
+    const { data, error } = await aps720Client.getAPSSummary(parseInt(unwrappedParams.id));
 
     if (error) {
       setError(error);

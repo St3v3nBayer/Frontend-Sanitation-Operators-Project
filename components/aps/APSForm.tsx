@@ -51,34 +51,34 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
 
   const validateStep1 = () => {
     const newErrors: Record<string, string> = {};
-    
+
     if (!formData.name) newErrors.name = 'El nombre es requerido';
     if (!formData.code) newErrors.code = 'El código es requerido';
     if (!formData.municipality) newErrors.municipality = 'El municipio es requerido';
     if (!formData.department) newErrors.department = 'El departamento es requerido';
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const validateStep2 = () => {
     const newErrors: Record<string, string> = {};
-    
+
     if (formData.distance_to_landfill_km <= 0) {
       // Usar getErrorMessage para mapear el código de error a español
       newErrors.distance_to_landfill_km = getErrorMessage('INVALID_DISTANCE', 'La distancia debe ser mayor a 0');
     }
-    
+
     const unpavedPercentage = formData.unpaved_road_percentage ?? 0; // ← Cambio aquí
     if (unpavedPercentage < 0 || unpavedPercentage > 100) {
       newErrors.unpaved_road_percentage = 'Debe estar entre 0 y 100';
     }
-    
+
     const transferDistance = formData.transfer_station_distance_km ?? 0; // ← Cambio aquí
     if (formData.uses_transfer_station && transferDistance <= 0) {
       newErrors.transfer_station_distance_km = 'Requerido si usa estación de transferencia';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -97,9 +97,9 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateStep2()) return;
-    
+
     setLoading(true);
     try {
       await onSubmit(formData);
@@ -116,33 +116,53 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
   return (
     <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
       {/* Progress Indicator */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
-          {[1, 2, 3].map((s) => (
-            <div key={s} className="flex items-center flex-1">
-              <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
-                step >= s ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 text-gray-400'
-              }`}>
-                {step > s ? '✓' : s}
-              </div>
-              {s < 3 && (
-                <div className={`flex-1 h-1 mx-2 ${
-                  step > s ? 'bg-blue-600' : 'bg-gray-300'
-                }`} />
+      <div className="mb-10 w-full">
+        {/* Steps */}
+        <div className="relative flex items-center justify-between">
+
+          {[
+            { id: 1, label: "Información Básica" },
+            { id: 2, label: "Ubicación y Distancias" },
+            { id: 3, label: "Configuración Operativa" }
+          ].map((item, index, array) => (
+
+            <div key={item.id} className="relative flex flex-col items-center flex-1">
+
+              {/* Línea conectora */}
+              {index !== 0 && (
+                <div className="absolute top-5 -left-1/2 w-full h-1 bg-gray-200">
+                  <div
+                    className={`h-1 transition-all duration-500 ${step > item.id - 1 ? "bg-blue-600 w-full" : "w-0"
+                      }`}
+                  />
+                </div>
               )}
+
+              {/* Círculo */}
+              <div
+                className={`relative z-10 flex items-center justify-center w-12 h-12 rounded-full border-2 font-semibold transition-all duration-300
+                ${step > item.id
+                    ? "bg-blue-600 border-blue-600 text-white scale-105"
+                    : step === item.id
+                      ? "border-blue-600 text-blue-600 bg-white"
+                      : "border-gray-300 text-gray-400 bg-white"
+                  }`}
+              >
+                {step > item.id ? "✓" : item.id}
+              </div>
+
+              {/* Label */}
+              <span
+                className={`mt-3 text-sm text-center transition-colors duration-300
+                ${step >= item.id
+                    ? "text-blue-600 font-medium"
+                    : "text-gray-500"
+                  }`}
+              >
+                {item.label}
+              </span>
             </div>
           ))}
-        </div>
-        <div className="flex justify-between mt-2 text-sm">
-          <span className={step >= 1 ? 'text-blue-600 font-medium' : 'text-gray-500'}>
-            Información Básica
-          </span>
-          <span className={step >= 2 ? 'text-blue-600 font-medium' : 'text-gray-500'}>
-            Ubicación y Distancias
-          </span>
-          <span className={step >= 3 ? 'text-blue-600 font-medium' : 'text-gray-500'}>
-            Configuración Operativa
-          </span>
         </div>
       </div>
 
@@ -162,9 +182,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 type="text"
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.name ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.name ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Ej: APS Norte Cali"
               />
               {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name}</p>}
@@ -178,9 +197,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 type="text"
                 value={formData.code}
                 onChange={(e) => handleChange('code', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.code ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.code ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Ej: CALI-NOR-001"
               />
               {errors.code && <p className="text-red-500 text-sm mt-1">{errors.code}</p>}
@@ -197,9 +215,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 type="text"
                 value={formData.municipality}
                 onChange={(e) => handleChange('municipality', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.municipality ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.municipality ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Ej: Cali"
               />
               {errors.municipality && <p className="text-red-500 text-sm mt-1">{errors.municipality}</p>}
@@ -213,9 +230,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 type="text"
                 value={formData.department}
                 onChange={(e) => handleChange('department', e.target.value)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.department ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.department ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 placeholder="Ej: Valle del Cauca"
               />
               {errors.department && <p className="text-red-500 text-sm mt-1">{errors.department}</p>}
@@ -273,9 +289,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 min="0"
                 value={formData.distance_to_landfill_km}
                 onChange={(e) => handleChange('distance_to_landfill_km', parseFloat(e.target.value) || 0)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.distance_to_landfill_km ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.distance_to_landfill_km ? 'border-red-500' : 'border-gray-300'
+                  }`}
               />
               {errors.distance_to_landfill_km && (
                 <p className="text-red-500 text-sm mt-1">{errors.distance_to_landfill_km}</p>
@@ -296,9 +311,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                 max="100"
                 value={unpavedPercentage}
                 onChange={(e) => handleChange('unpaved_road_percentage', parseFloat(e.target.value) || 0)}
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                  errors.unpaved_road_percentage ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.unpaved_road_percentage ? 'border-red-500' : 'border-gray-300'
+                  }`}
               />
               {errors.unpaved_road_percentage && (
                 <p className="text-red-500 text-sm mt-1">{errors.unpaved_road_percentage}</p>
@@ -349,9 +363,8 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
                   min="0"
                   value={formData.transfer_station_distance_km ?? 0}
                   onChange={(e) => handleChange('transfer_station_distance_km', parseFloat(e.target.value) || 0)}
-                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
-                    errors.transfer_station_distance_km ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.transfer_station_distance_km ? 'border-red-500' : 'border-gray-300'
+                    }`}
                 />
                 {errors.transfer_station_distance_km && (
                   <p className="text-red-500 text-sm mt-1">{errors.transfer_station_distance_km}</p>
@@ -485,7 +498,7 @@ export default function APSForm({ initialData, onSubmit, onCancel, isEdit = fals
               <div>
                 <p className="text-gray-600">Facturación:</p>
                 <p className="font-medium">
-                  {formData.billing_type === 'acueducto' ? '💧 Acueducto' : '⚡ Energía'} 
+                  {formData.billing_type === 'acueducto' ? '💧 Acueducto' : '⚡ Energía'}
                   {' - '}
                   {formData.billing_frequency === 'monthly' ? 'Mensual' : 'Bimestral'}
                 </p>

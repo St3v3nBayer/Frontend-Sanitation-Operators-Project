@@ -5,31 +5,57 @@ import { useToast } from './useToast';
 import { getErrorMessage, extractErrorInfo } from '@/lib/errorMessages';
 
 interface ErrorHandlerOptions {
-  showToast?: boolean; // Mostrar notificación (default: true)
+  showToast?: boolean; // Mostrar notificación (default: false)
   logToConsole?: boolean; // Mostrar en console (default: false)
   customMessage?: string; // Mensaje personalizado
+  errorCode?: string; // Código de error si se conoce
+}
+
+interface ErrorInput {
+  error?: string | any; // Mensaje de error o respuesta
+  errorCode?: string; // Código de error
+  message?: string; // Mensaje alternativo
 }
 
 /**
  * Hook centralizado para manejar errores de forma consistente
  * Mapea códigos de error del backend a mensajes amigables en español
  * 
- * Uso:
+ * Uso simplificado:
  * const { handleError } = useErrorHandler();
- * handleError(error, { showToast: true });
+ * handleError({ error: "mensaje" }, { showToast: true });
+ * handleError({ error: "mensaje", errorCode: "INVALID_CREDENTIALS" }, { showToast: true });
  */
 export function useErrorHandler() {
   const { addToast } = useToast();
 
   const handleError = useCallback(
     (
-      error: any,
+      input: string | ErrorInput | any,
       options: ErrorHandlerOptions = {}
     ): { code?: string; message: string } => {
-      const { showToast = false, logToConsole = false, customMessage } = options;
+      const { showToast = false, logToConsole = false, customMessage, errorCode: optionErrorCode } = options;
+
+      // Normalizar entrada
+      let errorValue: any;
+      let errorCode: string | undefined;
+
+      if (typeof input === 'string') {
+        errorValue = input;
+        errorCode = optionErrorCode;
+      } else if (input?.error) {
+        errorValue = input.error;
+        errorCode = input.errorCode || optionErrorCode;
+      } else if (input?.message) {
+        errorValue = input.message;
+        errorCode = input.errorCode || optionErrorCode;
+      } else {
+        errorValue = input;
+        errorCode = optionErrorCode;
+      }
 
       // Extraer información del error
-      const errorInfo = extractErrorInfo(error);
+      const errorInfo = extractErrorInfo(errorValue, errorCode);
       const displayMessage =
         customMessage || getErrorMessage(errorInfo.code, errorInfo.message);
 
@@ -38,7 +64,7 @@ export function useErrorHandler() {
         console.warn('[ErrorHandler]', {
           code: errorInfo.code,
           message: displayMessage,
-          raw: error,
+          raw: input,
         });
       }
 

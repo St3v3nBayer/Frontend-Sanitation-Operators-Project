@@ -1,6 +1,6 @@
 /**
  * Hook para inicializar el cliente API con el token del usuario
- * Usar en el layout principal o en componentes protegidos
+ * Se ejecuta en el Providers y mantiene el apiClient sincronizado
  */
 
 'use client';
@@ -14,10 +14,18 @@ export function useInitializeAPI() {
   const token = useAuthStore((state) => state.token);
 
   useEffect(() => {
+    // SIEMPRE propagar el token al apiClient cuando el store cambia
+    // Esto asegura que incluso después de navegaciones el token se mantiene
     if (token) {
-      // Configurar token en ambos clientes API
       apiClient.setToken(token);
       aps720Client.setToken(token);
+    } else {
+      // Si no hay token, limpiar los clientes
+      apiClient.setToken(null);
+      aps720Client.setToken(null);
     }
   }, [token]);
+
+  // Retornar el hook también para que pueda usarse en otros lugares
+  return { token };
 }

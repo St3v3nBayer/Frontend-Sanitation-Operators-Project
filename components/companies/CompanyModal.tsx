@@ -54,7 +54,10 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
       }
 
       if (response.error) {
-        const { message } = handleError({ error: response.error }, { showToast: false });
+        const { message } = handleError(
+          { error: response.error, errorCode: response.errorCode },
+          { showToast: false, logToConsole: true }
+        );
         setError(message);
       } else if (response.data) {
         onSave(response.data);
@@ -92,7 +95,7 @@ export function CompanyModal({ isOpen, company, onClose, onSave }: CompanyModalP
           />
 
           <div className="flex gap-2 justify-end">
-            <Button variant="secondary" onClick={onClose}>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
             <Button loading={isLoading} disabled={isLoading}>

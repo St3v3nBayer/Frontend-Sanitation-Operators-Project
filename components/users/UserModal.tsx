@@ -5,6 +5,7 @@ import { User, UserCreate, UserUpdate, Company } from '@/lib/types';
 import { apiClient } from '@/lib/api';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ErrorAlert } from '@/components/common/ErrorAlertModern';
+import { PasswordInput } from '@/components/common/PasswordInput';
 import { X } from 'lucide-react';
 
 interface UserModalProps {
@@ -20,7 +21,7 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'system' | 'admin' | 'user'>('user');
   const [companyId, setCompanyId] = useState<number | null>(null);
-  const [active, setActive] = useState(true);
+  const [isActive, setIsActive] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -28,11 +29,11 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
   const { handleError } = useErrorHandler();
 
   useEffect(() => {
-    if (isOpen && !user) {
+    if (isOpen) {
       // Load companies when opening modal for create
       loadCompanies();
     }
-  }, [isOpen, user]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (user) {
@@ -41,14 +42,14 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
       setPassword('');
       setRole(user.role);
       setCompanyId(user.company_id);
-      setActive(user.active);
+      setIsActive(user.active);
     } else {
       setUsername('');
       setEmail('');
       setPassword('');
       setRole('user');
       setCompanyId(null);
-      setActive(true);
+      setIsActive(true);
     }
     setError(null);
   }, [user, isOpen]);
@@ -67,7 +68,7 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -77,15 +78,18 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
         // Update existing user
         const updateData: UserUpdate = {
           email: email.trim() || undefined,
-          role,
-          active,
+          is_active: isActive,
         };
         if (password.trim()) {
           updateData.password = password;
         }
-        const { error: updateError } = await apiClient.updateUser(user.id, updateData);
+        const { error: updateError, errorCode } = await apiClient.updateUser(user.id, updateData);
+        console.log('Update user response:', { updateError, errorCode });
         if (updateError) {
-          const { message } = handleError({ error: updateError }, { showToast: false });
+          const { message } = handleError(
+            { error: updateError, errorCode },
+            { showToast: false, logToConsole: true }
+          );
           setError(message);
         } else {
           onSuccess();
@@ -107,9 +111,12 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
           role,
           company_id: companyId || undefined,
         };
-        const { error: createError } = await apiClient.createUser(createData);
+        const { error: createError, errorCode } = await apiClient.createUser(createData);
         if (createError) {
-          const { message } = handleError({ error: createError }, { showToast: false });
+          const { message } = handleError(
+            { error: createError, errorCode },
+            { showToast: false, logToConsole: true }
+          );
           setError(message);
         } else {
           onSuccess();
@@ -156,7 +163,7 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter username"
+                placeholder="Ingrese nombre de usuario"
                 required
                 disabled={!!user}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none disabled:bg-gray-100"
@@ -186,7 +193,7 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter email"
+              placeholder="Ingrese correo"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
             />
           </div>
@@ -195,8 +202,7 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Contraseña {user && '(Dejar vacío para mantener el estado actual)'}
             </label>
-            <input
-              type="password"
+            <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={user ? 'Dejar vacío para mantener el estado actual' : 'Ingrese contraseña (mínimo 8 caracteres)'}
@@ -258,12 +264,12 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
             <input
               type="checkbox"
               id="active"
-              checked={active}
-              onChange={(e) => setActive(e.target.checked)}
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
               className="rounded border-gray-300 h-4 w-4 text-blue-600 focus:ring-blue-500"
             />
             <label htmlFor="active" className="ml-2 block text-sm text-gray-700">
-              Active
+              Activar
             </label>
           </div>
 
@@ -274,14 +280,14 @@ export default function UserModal({ isOpen, user, onClose, onSuccess }: UserModa
               className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
               disabled={loading}
             >
-              Cancel
+              Cancelar
             </button>
             <button
               type="submit"
               className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
               disabled={loading || !username.trim() || (!user && !password.trim()) || (companyRequired && !companyId)}
             >
-              {loading ? 'Loading...' : user ? 'Update' : 'Create'}
+              {loading ? 'Cargando...' : user ? 'Actualizar' : 'Crear'}
             </button>
           </div>
         </form>

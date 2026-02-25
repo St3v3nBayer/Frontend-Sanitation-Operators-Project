@@ -22,16 +22,22 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
     setLoading(true);
     setError(null);
     try {
-      const { data, error: fetchError } = await apiClient.getUsers();
+      const { data, error: fetchError, errorCode } = await apiClient.getUsers();
       if (fetchError) {
-        const { message } = handleError({ error: fetchError }, { showToast: false });
+        const { message } = handleError(
+          { error: fetchError, errorCode },
+          { showToast: false, logToConsole: true }
+        );
         setError(message);
       } else if (data) {
         setUsers(data);
       }
     } catch (err) {
       const errorData = err instanceof Error ? err.message : 'Error al obtener usuarios';
-      const { message } = handleError({ error: errorData }, { showToast: false });
+      const { message } = handleError(
+        { error: errorData },
+        { showToast: false, logToConsole: true }
+      );
       setError(message);
     } finally {
       setLoading(false);
@@ -46,16 +52,22 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
     if (!confirm('¿Estás seguro de que deseas eliminar este usuario?')) return;
 
     try {
-      const { error: deleteError } = await apiClient.deleteUser(id);
+      const { error: deleteError, errorCode } = await apiClient.deleteUser(id);
       if (deleteError) {
-        const { message } = handleError({ error: deleteError }, { showToast: true });
+        const { message } = handleError(
+          { error: deleteError, errorCode },
+          { showToast: true, logToConsole: true }
+        );
         setError(message);
       } else {
         setUsers(users.filter(u => u.id !== id));
       }
     } catch (err) {
       const errorData = err instanceof Error ? err.message : 'Error al eliminar usuario';
-      const { message } = handleError({ error: errorData }, { showToast: true });
+      const { message } = handleError(
+        { error: errorData },
+        { showToast: true, logToConsole: true }
+      );
       setError(message);
     }
   };
@@ -75,8 +87,8 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
   if (users.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-600">No users created yet</p>
-        <p className="text-sm text-gray-500 mt-1">Create your first user to get started</p>
+        <p className="text-gray-600">No se han creado usuarios aún</p>
+        <p className="text-sm text-gray-500 mt-1">Crea tu primer usuario para comenzar</p>
       </div>
     );
   }
@@ -86,12 +98,12 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
       <table className="w-full">
         <thead>
           <tr className="border-b border-gray-200">
-            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Username</th>
-            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Email</th>
-            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Role</th>
-            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Company</th>
-            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Status</th>
-            <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900">Actions</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Usuario</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Correo Electrónico</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Rol</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Empresa</th>
+            <th className="px-6 py-3 text-left text-sm font-semibold text-gray-900">Estado</th>
+            <th className="px-6 py-3 text-right text-sm font-semibold text-gray-900">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
@@ -111,7 +123,7 @@ export default function UserList({ onEdit, refreshTrigger }: UserListProps) {
                 </span>
               </td>
               <td className="px-6 py-4 text-sm text-gray-600">
-                {user.company_id ? `Company ${user.company_id}` : 'Global'}
+                {user.company_id ? `${user.company_id}` : 'Global'}
               </td>
               <td className="px-6 py-4">
                 <span className={`px-3 py-1 rounded-full text-xs font-medium ${

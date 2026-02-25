@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
+import { PasswordInput } from '@/components/common/PasswordInput';
 
 export function LoginForm() {
   const router = useRouter();
@@ -24,11 +25,14 @@ export function LoginForm() {
     setIsLoading(true);
     setError(null);
 
-    const { data, error: apiError } = await apiClient.login(formData);
+    const { data, error: apiError, errorCode } = await apiClient.login(formData);
 
     if (apiError) {
       // Usar el hook centralizado para manejar el error
-      const { message } = handleError({ error: apiError }, { showToast: false });
+      const { message } = handleError(
+        { error: apiError, errorCode },
+        { showToast: false, logToConsole: true }
+      );
       setError(message);
       setIsLoading(false);
       return;
@@ -106,9 +110,8 @@ export function LoginForm() {
               <label htmlFor="password" className="block text-sm font-semibold text-gray-800 mb-2">
                 Contraseña
               </label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 placeholder="••••••••"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value.trim() })}

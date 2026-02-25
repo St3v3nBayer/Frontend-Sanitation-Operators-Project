@@ -120,30 +120,63 @@ export function getErrorMessage(
 }
 
 /**
- * Extraer el código de error de una respuesta del backend
- * @param response Respuesta del API
+ * Extraer el código de error de una respuesta del backend o error string
+ * @param error Peut être un string, un objeto de error, o respuesta del API
+ * @param errorCode Código de error opcional si se pasa por separado
  * @returns Objeto con {code, message}
  */
-export function extractErrorInfo(response: any): {
+export function extractErrorInfo(
+  error: any,
+  errorCode?: string
+): {
   code?: string;
   message: string;
 } {
-  // Formato nuevo: {error: {code, message, details, timestamp}}
-  if (response?.error?.message) {
+  // Si es un string simple
+  if (typeof error === 'string') {
     return {
-      code: response.error.code,
-      message: response.error.message,
+      code: errorCode,
+      message: error || ERROR_MESSAGES.UNKNOWN_ERROR,
     };
   }
 
-  // Formato antiguo: {detail: "..."}
-  if (response?.detail) {
-    return {
-      message: response.detail,
-    };
+  // Si es un objeto con la estructura adecuada
+  if (error && typeof error === 'object') {
+    // Formato nuevo: {error: {code, message, details, timestamp}}
+    if (error.error?.message) {
+      return {
+        code: error.error.code || errorCode,
+        message: error.error.message,
+      };
+    }
+
+    // Formato: {errorCode: "...", message: "..."}
+    if (error.errorCode && error.message) {
+      return {
+        code: error.errorCode,
+        message: error.message,
+      };
+    }
+
+    // Formato antiguo: {detail: "..."}
+    if (error.detail) {
+      return {
+        code: errorCode,
+        message: error.detail,
+      };
+    }
+
+    // Último recurso: si tiene message
+    if (error.message) {
+      return {
+        code: errorCode,
+        message: error.message,
+      };
+    }
   }
 
   return {
+    code: errorCode,
     message: ERROR_MESSAGES.UNKNOWN_ERROR,
   };
 }

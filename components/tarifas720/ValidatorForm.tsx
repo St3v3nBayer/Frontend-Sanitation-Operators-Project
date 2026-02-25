@@ -68,7 +68,10 @@ export default function ValidatorForm({
       });
 
       if (apiError) {
-        const { message } = handleError({ error: apiError }, { showToast: false });
+        const { message } = handleError(
+          { error: apiError, errorCode },
+          { showToast: false, logToConsole: true }
+        );
         setError(message);
         return;
       }

@@ -14,6 +14,7 @@ import {
   CreateTariffRequest,
   TariffHistoryResponse
 } from './types';
+import { useAuthStore } from '@/store/auth.store';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
@@ -22,6 +23,22 @@ class APS720Client {
 
   setToken(token: string | null) {
     this.token = token;
+  }
+
+  /**
+   * Obtener el token actual desde el store
+   * Esto garantiza que siempre tengamos el token más actualizado
+   */
+  private getToken(): string | null {
+    try {
+      const storeToken = useAuthStore.getState().token;
+      if (storeToken) {
+        return storeToken;
+      }
+    } catch (e) {
+      // En caso de error, usa el token guardado internamente
+    }
+    return this.token;
   }
 
   private async request<T>(
@@ -34,8 +51,10 @@ class APS720Client {
       ...(options.headers as Record<string, string>),
     };
 
-    if (this.token) {
-      headers['Authorization'] = `Bearer ${this.token}`;
+    // Obtener token actualizado del store
+    const currentToken = this.getToken();
+    if (currentToken) {
+      headers['Authorization'] = `Bearer ${currentToken}`;
     }
 
     try {
